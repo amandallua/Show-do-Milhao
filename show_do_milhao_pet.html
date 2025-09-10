@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Show do Milhão — Média / Moda / Mediana (ENEM style)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1: #0f1724;
+    --card: linear-gradient(135deg,#0ea5a7, #7c3aed);
+    --accent: #f59e0b;
+    --glass: rgba(255,255,255,0.06);
+    --success: #16a34a;
+    --danger: #ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:'Poppins',system-ui,Arial;
+    background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.12), transparent 10%),
+      radial-gradient(1000px 500px at 90% 90%, rgba(14,165,167,0.08), transparent 10%),
+      var(--bg1);
+    color:#e6eef8;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:30px;
+  }
+  .game {
+    width:960px;
+    max-width:96%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08));
+    border-radius:16px;
+    padding:18px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.7);
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:16px;
+    align-items:start;
+  }
+  /* left area: question */
+  .stage {
+    padding:20px;
+    border-radius:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+  .logo {
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .logo .badge{
+    background:var(--card);
+    padding:8px 12px;
+    border-radius:10px;
+    font-weight:700;
+    color:white;
+    font-size:14px;
+    letter-spacing:0.6px;
+  }
+  .progress {
+    margin-left:auto;
+    font-size:14px;
+    opacity:0.9;
+  }
+  .question-box{
+    margin-top:12px;
+    padding:18px;
+    border-radius:12px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.035);
+  }
+  .question-text{
+    font-size:20px;
+    line-height:1.3;
+    margin-bottom:14px;
+  }
+  .choices{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .choice{
+    background:var(--glass);
+    border-radius:10px;
+    padding:12px;
+    cursor:pointer;
+    border:1px solid rgba(255,255,255,0.03);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .choice:hover{ transform:translateY(-4px); box-shadow:0 8px 24px rgba(2,6,23,0.6); }
+  .choice.selected{ outline: 3px solid rgba(125,211,252,0.12); }
+  .choice.correct{ background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(16,185,129,0.06)); border-color: rgba(16,185,129,0.3); }
+  .choice.wrong{ background: linear-gradient(90deg, rgba(239,68,68,0.09), rgba(239,68,68,0.03)); border-color: rgba(239,68,68,0.25); opacity:0.95; }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+    align-items:center;
+  }
+  .btn{
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:600;
+    letter-spacing:0.3px;
+  }
+  .btn.primary{ background:var(--accent); color:#04111a; }
+  .btn.ghost{ background:transparent; border:1px solid rgba(255,255,255,0.06); color: #e6eef8; }
+  .btn.warn{ background: #f97316; color: #071018; }
+  .btn.danger{ background: var(--danger); color:white; }
+
+  /* right area: info panel */
+  .panel{
+    padding:18px;
+    border-radius:12px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.03);
+    min-height:240px;
+  }
+  .stat{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:10px;
+    font-size:14px;
+  }
+  .god {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .toggle {
+    width:46px; height:26px; border-radius:20px; background:rgba(255,255,255,0.06); position:relative; cursor:pointer; border:1px solid rgba(255,255,255,0.03);
+  }
+  .toggle .knob{ width:20px; height:20px; border-radius:50%; background:white; position:absolute; top:2px; left:3px; transition:left .14s ease, background .14s ease;}
+  .toggle.on{ background:linear-gradient(90deg,#34d399,#06b6d4); }
+  .toggle.on .knob{ left:23px; background:#032; }
+
+  .note {
+    background: rgba(255,255,255,0.02);
+    padding:10px;
+    border-radius:8px;
+    font-size:13px;
+    color:#cfe9f2;
+  }
+
+  footer.controls-bottom{
+    margin-top:14px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  /* modal */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(2,6,23,0.6); display:none; align-items:center; justify-content:center; z-index:60;
+  }
+  .modal{
+    width:720px; max-width:94%;
+    background: linear-gradient(180deg,#071026, #0b1220);
+    padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.04);
+    box-shadow: 0 20px 60px rgba(2,6,23,0.8);
+  }
+  .modal h3{ margin:0 0 8px 0; }
+  .explanation{ background: rgba(255,255,255,0.02); padding:12px; border-radius:8px; font-size:15px; color:#eaf6ff; }
+  .small { font-size:13px; opacity:0.9; }
+
+  /* mobile tweaks */
+  @media (max-width:860px){
+    .game{ grid-template-columns: 1fr; }
+    .panel{ order:2; }
+  }
+
+</style>
+</head>
+<body>
+<div class="game" role="application" aria-label="Show do Milhão — Média, Moda e Mediana">
+  <div class="stage" id="stage">
+    <div class="logo">
+      <div class="badge">SHOW DO MILHÃO — Estatística</div>
+      <div class="progress" id="progress">Questão 1 / 20</div>
+    </div>
+
+    <div class="question-box" id="qbox">
+      <div class="question-text" id="qtext">Carregando...</div>
+      <div class="choices" id="choices">
+        <!-- choices populated by JS -->
+      </div>
+
+      <div class="controls">
+        <button class="btn ghost" id="btn_pular" title="Pular esta questão">Pular</button>
+        <button class="btn ghost" id="btn_caderno" title="Consultar o caderno (ajuda)">Consultar caderno</button>
+        <button class="btn danger" id="btn_desistir" title="Desistir do jogo">Desistir</button>
+        <div style="margin-left:auto">
+          <button class="btn primary" id="btn_next">Confirmar / Próxima</button>
+        </div>
+      </div>
+
+      <footer class="controls-bottom">
+        <div class="small">Dica: clique em <strong>Consultar caderno</strong> para ver passos; ativar <strong>god_mode</strong> evita penalizações.</div>
+        <div>
+          <button class="btn ghost" id="btn_restart" title="Recomeçar com nova ordem">Recomeçar</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <div class="stat"><div>Placar</div><div id="score">0</div></div>
+    <div class="stat"><div>Acertos</div><div id="hits">0</div></div>
+    <div class="stat"><div>Erros</div><div id="misses">0</div></div>
+    <div class="stat"><div>Questões puladas</div><div id="skips">0</div></div>
+    <div class="stat"><div>Consultas ao caderno</div><div id="consults">0</div></div>
+
+    <div class="god">
+      <div style="flex:1">
+        <div style="font-size:13px; opacity:0.9">God mode</div>
+        <div style="font-size:12px; opacity:0.8">Verificar sem penalidade</div>
+      </div>
+      <div id="god_toggle" class="toggle" role="switch" aria-checked="false" tabindex="0">
+        <div class="knob"></div>
+      </div>
+    </div>
+
+    <div class="note">
+      Regras rápidas:
+      <ul style="margin:6px 0 0 18px; padding:0;">
+        <li>Pular: avança sem responder (conta em Puladas).</li>
+        <li>Consultar caderno: mostra passo a passo (penalidade -0.5 ponto, exceto com god_mode ativado).</li>
+        <li>Confirmar: avalia sua escolha e mostra se está correta.</li>
+        <li>Desistir: encerra o jogo e mostra resultado.</li>
+      </ul>
+    </div>
+
+    <div style="margin-top:12px; display:flex; gap:10px;">
+      <button class="btn ghost" id="btn_review" title="Rever questões feitas">Rever questões</button>
+      <button class="btn warn" id="btn_finish">Terminar</button>
+    </div>
+
+    <div style="margin-top:12px; font-size:13px; opacity:0.9">
+      <strong>Progresso:</strong>
+      <div id="progress_strip" style="height:12px; background:rgba(255,255,255,0.03); border-radius:6px; margin-top:8px; overflow:hidden;">
+        <div id="progress_bar" style="height:100%; width:0%; background:linear-gradient(90deg,#60a5fa,#a78bfa)"></div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- Modal: explanation / caderno -->
+<div class="modal-backdrop" id="modal_backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal" role="document">
+    <h3 id="modal_title">Caderno de Resolução</h3>
+    <div class="explanation" id="modal_content">conteúdo</div>
+    <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn ghost" id="modal_close">Fechar</button>
+      <button class="btn primary" id="modal_ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   Dados: 20 questões (ENEM-style)
+   Cada questão: texto, opções [A..E], resposta index (0..4), explicação
+   =========================== */
+
+const QUESTIONS = [
+  {
+    q: "As notas de um aluno em três provas foram 5,0; 7,0; e 9,0. A média aritmética dessas três notas é:",
+    choices: ["5,0","6,0","7,0","8,0","9,0"],
+    answer: 2,
+    explanation: "Média = (5+7+9)/3 = 21/3 = 7,0."
+  },
+  {
+    q: "Quatro valores: 3, 7, 9 e 12. A mediana desse conjunto é:",
+    choices: ["6,0","7,0","8,0","9,0","10,0"],
+    answer: 2,
+    explanation: "Ordenando: 3,7,9,12. Mediana = (7+9)/2 = 8."
+  },
+  {
+    q: "Em uma amostra: 2, 2, 3, 4, 4, 4, 5. A moda é:",
+    choices: ["2","3","4","5","Não há moda"],
+    answer: 2,
+    explanation: "O valor que aparece com maior frequência é 4 (três vezes)."
+  },
+  {
+    q: "Cinco alunos tiraram nas provas: 60, 70, 80, 90 e 100. A média das notas é:",
+    choices: ["75","80","82","85","90"],
+    answer: 1,
+    explanation: "Média = (60+70+80+90+100)/5 = 400/5 = 80."
+  },
+  {
+    q: "Salários (R$): 1200, 1500, 1000, 1300, 1400. A mediana é:",
+    choices: ["1200","1250","1300","1350","1400"],
+    answer: 2,
+    explanation: "Ordenando: 1000,1200,1300,1400,1500 → mediana = 1300."
+  },
+  {
+    q: "Tamanhos de sapato: 38, 39, 38, 40, 38. A moda é:",
+    choices: ["38","39","40","Não há moda","38 e 39"],
+    answer: 0,
+    explanation: "38 aparece três vezes; é a moda."
+  },
+  {
+    q: "Pesos (g) de três frutas: 150, 200 e 100. A média é:",
+    choices: ["150","160","170","180","200"],
+    answer: 0,
+    explanation: "Média = (150+200+100)/3 = 450/3 = 150 g."
+  },
+  {
+    q: "Conjunto: 6, 2, 9, 4. A mediana é:",
+    choices: ["4","5","5,5","6","não definida"],
+    answer: 1,
+    explanation: "Ordenando: 2,4,6,9 → mediana = (4+6)/2 = 5."
+  },
+  {
+    q: "Conjunto: 1,2,3,4 (cada valor aparece uma vez). A moda é:",
+    choices: ["1","2","3","4","Não há moda"],
+    answer: 4,
+    explanation: "Todos aparecem uma vez; não há moda (conjunto amodal)."
+  },
+  {
+    q: "Duas turmas: Turma A (20 alunos, média 7); Turma B (30 alunos, média 8). A média geral das duas turmas é:",
+    choices: ["7,2","7,6","7,8","7,5","8,0"],
+    answer: 1,
+    explanation: "Média = (20×7 + 30×8) / (20+30) = (140+240)/50 = 380/50 = 7,6."
+  },
+  {
+    q: "Números: 10, 12, 14, 16, 18, 20. A mediana vale:",
+    choices: ["14","15","15,5","16","não definida"],
+    answer: 1,
+    explanation: "Mediana = média dos dois centrais (14 e 16): (14+16)/2 = 15."
+  },
+  {
+    q: "Dados: 1,1,2,2,3. Esse conjunto é:",
+    choices: ["Monomodal","Amodal","Bimodal","Trimodal","Multimodal"],
+    answer: 2,
+    explanation: "1 e 2 aparecem duas vezes; há duas modas → bimodal."
+  },
+  {
+    q: "Se as notas 4, 6 e 8 têm média 6. Ao incluir 10, a nova média será:",
+    choices: ["6,6","6,8","6,9","7,0","7,5"],
+    answer: 3,
+    explanation: "Média nova = (4+6+8+10)/4 = 28/4 = 7,0."
+  },
+  {
+    q: "Conjunto: 5, 5, 7, 9, 10. A mediana é:",
+    choices: ["5","6","7","8","9"],
+    answer: 2,
+    explanation: "Ordenando já: mediana é o valor central → 7."
+  },
+  {
+    q: "Tabela de frequências: valor 1 → 2 vezes; valor 2 → 5 vezes; valor 3 → 3 vezes. A moda é:",
+    choices: ["1","2","3","1 e 2","Não dá para saber"],
+    answer: 1,
+    explanation: "Valor 2 tem maior frequência (5) → moda = 2."
+  },
+  {
+    q: "Percentuais: 20%, 30% e 50%. A média aritmética dos percentuais é:",
+    choices: ["33,3%","30%","40%","34%","32%"],
+    answer: 0,
+    explanation: "Média = (20+30+50)/3 = 100/3 ≈ 33,333...% (33,3%)."
+  },
+  {
+    q: "Salários: 2000, 3000, 4000. A mediana é:",
+    choices: ["2000","2500","3000","3500","4000"],
+    answer: 2,
+    explanation: "Mediana do conjunto ordenado (2000,3000,4000) é 3000."
+  },
+  {
+    q: "Conjunto: 4,4,5,6,7. A moda é:",
+    choices: ["4","5","6","7","Não há moda"],
+    answer: 0,
+    explanation: "4 aparece duas vezes; os outros apenas uma → moda = 4."
+  },
+  {
+    q: "Tempo de espera (min): 0, 0, 10, 20. A média é:",
+    choices: ["5","7,5","10","12,5","15"],
+    answer: 1,
+    explanation: "Média = (0+0+10+20)/4 = 30/4 = 7,5 min."
+  },
+  {
+    q: "Cinco amigos leram: 10, 20, 30, 40, 50 páginas. A mediana de páginas lidas é:",
+    choices: ["20","25","30","35","40"],
+    answer: 2,
+    explanation: "Ordenado já; valor central é 30 → mediana = 30."
+  }
+];
+
+/* ==============
+   Estado do jogo
+   ============== */
+let order = [];            // indices na ordem atual
+let idx = 0;               // pergunta atual (0..n-1)
+let score = 0;
+let hits = 0, misses = 0, skips = 0, consults = 0;
+let selectedChoice = null;
+let answersReview = [];    // guarda histórico {qIndex, chosen, correct, explanation}
+let godMode = false;
+
+/* util */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+function shuffleArray(a){
+  // Fisher-Yates
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+}
+
+/* inicializa jogo (ordem aleatória) */
+function startGame(){
+  order = QUESTIONS.map((_,i)=>i);
+  shuffleArray(order);
+  idx = 0;
+  score = 0; hits = 0; misses = 0; skips = 0; consults = 0;
+  selectedChoice = null;
+  answersReview = [];
+  renderQuestion();
+  updateStats();
+}
+
+/* renderiza questão atual */
+function renderQuestion(){
+  const qi = order[idx];
+  const q = QUESTIONS[qi];
+  $('#progress').textContent = `Questão ${idx+1} / ${order.length}`;
+  $('#qtext').innerHTML = q.q;
+  const choicesDiv = $('#choices');
+  choicesDiv.innerHTML = '';
+  q.choices.forEach((opt,i)=>{
+    const btn = document.createElement('div');
+    btn.className = 'choice';
+    btn.tabIndex = 0;
+    btn.dataset.choiceIndex = i;
+    btn.innerHTML = `<strong>${String.fromCharCode(65+i)}</strong> — <span style="margin-left:8px">${opt}</span>`;
+    btn.addEventListener('click', ()=> selectChoice(btn));
+    btn.addEventListener('keydown', (e)=> { if(e.key==='Enter') selectChoice(btn); });
+    choicesDiv.appendChild(btn);
+  });
+  // reset controls
+  selectedChoice = null;
+  $('.choice.selected') && $('.choice.selected').classList.remove('selected');
+  $('#btn_next').textContent = 'Confirmar / Próxima';
+  updateProgressStrip();
+}
+
+/* marca seleção */
+function selectChoice(btn){
+  $$('.choice').forEach(c=>c.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedChoice = Number(btn.dataset.choiceIndex);
+}
+
+/* confirma resposta */
+function confirmAnswer(){
+  if(selectedChoice === null){
+    // if user hasn't selected, treat as no selection -> prompt
+    alert('Escolha uma opção antes de confirmar, ou use Pular.');
+    return;
+  }
+  const qi = order[idx];
+  const q = QUESTIONS[qi];
+  const correct = (selectedChoice === q.answer);
+
+  // marca visualmente
+  $$('.choice').forEach(c=>{
+    c.classList.remove('correct','wrong');
+    const i = Number(c.dataset.choiceIndex);
+    if(i === q.answer) c.classList.add('correct');
+    if(i === selectedChoice && i !== q.answer) c.classList.add('wrong');
+  });
+
+  // atualizar score e histórico
+  if(correct){
+    hits++; score += 1;
+  } else {
+    misses++; score -= 0.5; // penalidade por erro
+  }
+  answersReview.push({
+    qIndex: qi,
+    chosen: selectedChoice,
+    correct: q.answer,
+    explanation: q.explanation
+  });
+  updateStats();
+
+  // preparar para próxima
+  $('#btn_next').textContent = 'Próxima';
+  // ao clicar em próxima avança
+  // (desabilitar novas seleções nesta questão)
+  $$('.choice').forEach(c => c.onclick = null);
+}
+
+/* pular */
+function pular(){
+  skips++;
+  answersReview.push({
+    qIndex: order[idx],
+    chosen: null,
+    correct: null,
+    explanation: 'Questão pulada.'
+  });
+  idx++;
+  if(idx >= order.length){ endGame(); return; }
+  renderQuestion();
+  updateStats();
+}
+
+/* consultar caderno: mostra modal com explicação (penalidade salvo godMode) */
+function consultarCaderno(){
+  const qi = order[idx];
+  const q = QUESTIONS[qi];
+  $('#modal_title').textContent = 'Caderno de Resolução';
+  $('#modal_content').innerHTML = `<strong>Questão:</strong><div style="margin:6px 0 12px">${q.q}</div>
+    <strong>Passo a passo / explicação:</strong>
+    <div style="margin-top:6px">${q.explanation}</div>`;
+  openModal();
+
+  // aplicar penalidade apenas se o usuário fechar usando OK (confirm) e godMode=false
+  // armazena flag temporária
+  $('#modal_ok').onclick = () => {
+    closeModal();
+    if(!godMode){
+      consults++; score -= 0.5;
+    } else {
+      // god mode: sem penalidade
+    }
+    updateStats();
+  };
+  $('#modal_close').onclick = () => { closeModal(); };
+}
+
+/* abrir/fechar modal */
+function openModal(){ $('#modal_backdrop').style.display = 'flex'; $('#modal_backdrop').setAttribute('aria-hidden','false'); }
+function closeModal(){ $('#modal_backdrop').style.display = 'none'; $('#modal_backdrop').setAttribute('aria-hidden','true'); }
+
+/* desistir */
+function desistir(){
+  if(!confirm('Tem certeza que deseja desistir? O jogo será finalizado.')) return;
+  endGame();
+}
+
+/* avançar para próxima (após confirmação) */
+function next(){
+  // se texto do botão for 'Confirmar / Próxima' mas sem selecionar - já tratado
+  if($('#btn_next').textContent === 'Confirmar / Próxima'){
+    confirmAnswer();
+    return;
+  }
+  // se está em 'Próxima', avança
+  idx++;
+  if(idx >= order.length){
+    endGame();
+    return;
+  }
+  renderQuestion();
+}
+
+/* finalizar jogo */
+function endGame(){
+  // mostra resumo rápido
+  const total = order.length;
+  const percent = Math.max(0, Math.round((hits/total)*100));
+  alert(`Jogo finalizado!\n\nPontuação: ${score.toFixed(2)}\nAcertos: ${hits}\nErros: ${misses}\nPuladas: ${skips}\nConsultas: ${consults}\n\nAproveitamento: ${percent}%`);
+  // oferece rever questões
+  showReview();
+}
+
+/* atualizar stats UI */
+function updateStats(){
+  $('#score').textContent = score.toFixed(2);
+  $('#hits').textContent = hits;
+  $('#misses').textContent = misses;
+  $('#skips').textContent = skips;
+  $('#consults').textContent = consults;
+  const pct = Math.round(((idx)/order.length)*100);
+  $('#progress_bar').style.width = `${pct}%`;
+}
+
+/* mostra revisão (histórico) */
+function showReview(){
+  let s = 'REVISÃO DAS QUESTÕES:\n\n';
+  answersReview.forEach((r,i)=>{
+    const q = QUESTIONS[r.qIndex];
+    s += `${i+1}) ${q.q}\nSua resposta: ${r.chosen===null ? 'PULADA' : (r.chosen!==null ? String.fromCharCode(65+r.chosen) + ' — ' + q.choices[r.chosen] : '')}\nCorreção: ${r.correct===null ? '-' : (String.fromCharCode(65+r.correct) + ' — ' + q.choices[r.correct])}\nExplicação: ${r.explanation}\n\n`;
+  });
+  // abrir modal com texto longo
+  $('#modal_title').textContent = 'Revisão';
+  $('#modal_content').innerHTML = `<pre style="white-space:pre-wrap; font-size:13px; line-height:1.4; color:#eaf6ff;">${s}</pre>`;
+  $('#modal_ok').onclick = closeModal;
+  $('#modal_close').onclick = closeModal;
+  openModal();
+}
+
+/* toggle god mode */
+function toggleGod(){
+  godMode = !godMode;
+  const t = $('#god_toggle');
+  if(godMode) { t.classList.add('on'); t.setAttribute('aria-checked','true'); }
+  else { t.classList.remove('on'); t.setAttribute('aria-checked','false'); }
+}
+
+/* update progress strip immediate */
+function updateProgressStrip(){
+  $('#progress_bar').style.width = `${Math.round((idx/order.length)*100)}%`;
+}
+
+/* event listeners */
+document.addEventListener('DOMContentLoaded', ()=>{
+  startGame();
+
+  $('#btn_pular').addEventListener('click', ()=> {
+    pular();
+  });
+
+  $('#btn_caderno').addEventListener('click', ()=> {
+    consultarCaderno();
+  });
+
+  $('#btn_desistir').addEventListener('click', ()=> {
+    desistir();
+  });
+
+  $('#btn_next').addEventListener('click', ()=> {
+    next();
+  });
+
+  $('#btn_restart').addEventListener('click', ()=> {
+    if(!confirm('Recomeçar com nova ordem? Progresso atual será perdido.')) return;
+    startGame();
+    updateStats();
+  });
+
+  $('#god_toggle').addEventListener('click', ()=> {
+    toggleGod();
+  });
+  $('#god_toggle').addEventListener('keydown', (e)=> { if(e.key==='Enter' || e.key===' ') toggleGod(); });
+
+  $('#btn_review').addEventListener('click', ()=> showReview());
+  $('#btn_finish').addEventListener('click', ()=> endGame());
+
+  // fechar modal se clicar no backdrop
+  $('#modal_backdrop').addEventListener('click', (e)=> { if(e.target.id === 'modal_backdrop') closeModal(); });
+
+  // atualiza progress
+  updateStats();
+});
+
+/* tecla rápida: números 1..5 para responder */
+document.addEventListener('keydown', (e)=>{
+  if(e.key >= '1' && e.key <= '5'){
+    const i = Number(e.key)-1;
+    const btn = $(`.choice[data-choice-index="${i}"]`);
+    if(btn) selectChoice(btn);
+  }
+  if(e.key === 'Enter'){
+    // confirmar
+    // but avoid when modal open
+    if($('#modal_backdrop').style.display === 'flex') return;
+    confirmAnswer();
+  }
+});
+</script>
+</body>
+</html>
